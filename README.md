@@ -1,3 +1,13 @@
+---
+title: Business FAQ Chatbot
+emoji: ☕
+colorFrom: brown
+colorTo: pink
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Business FAQ Chatbot 🤖☕
 
 A drop-in **AI customer-support assistant** for any small business. Point it at a single

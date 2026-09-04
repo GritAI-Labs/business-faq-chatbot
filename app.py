@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Business FAQ Chatbot — a grounded customer-support assistant for any business.
 Point it at a business.json and it answers customer questions using ONLY that info
-(no hallucinating). Backend auto-selects: Anthropic Claude API if ANTHROPIC_API_KEY
-is set, otherwise a local Ollama model.
+(no hallucinating), streaming replies live. Backend auto-selects: Anthropic Claude API
+if ANTHROPIC_API_KEY is set, otherwise a local Ollama model.
 
   pip install flask requests anthropic
   python app.py            # http://127.0.0.1:8500
@@ -10,7 +10,7 @@ is set, otherwise a local Ollama model.
 Project #1 of the "30 Projects in 15 Days" challenge — GritAI.
 """
 import os, json, html
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, Response
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIZ = json.load(open(os.path.join(HERE, "business.json"), encoding="utf-8"))
@@ -70,11 +70,16 @@ app = Flask(__name__)
 @app.route("/")
 def home():
     b = BIZ
+    theme = b.get("theme", {})
     chips = "".join(f"<button class='chip' onclick=\"ask(this.textContent)\">{html.escape(f['q'])}</button>"
                     for f in b.get("faq", [])[:4])
-    return Response(PAGE.replace("{{NAME}}", html.escape(b["name"]))
-                    .replace("{{TAG}}", html.escape(b.get("tagline", "")))
-                    .replace("{{CHIPS}}", chips), mimetype="text/html")
+    page = (PAGE.replace("{{NAME}}", html.escape(b["name"]))
+                .replace("{{TAG}}", html.escape(b.get("tagline", "")))
+                .replace("{{EMOJI}}", html.escape(b.get("emoji", "💬")))
+                .replace("{{PRIMARY}}", theme.get("primary", "#3b2a1e"))
+                .replace("{{ACCENT}}", theme.get("accent", "#c56b86"))
+                .replace("{{CHIPS}}", chips))
+    return Response(page, mimetype="text/html")
 
 @app.route("/api/chat", methods=["POST"])
 def api_chat():
@@ -89,37 +94,79 @@ def api_chat():
     return Response(gen(), mimetype="text/event-stream",
                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
-PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>{{NAME}} — Assistant</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><style>
-:root{color-scheme:light dark}
-*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#f4f1ea;color:#241f1b;display:flex;justify-content:center}
-.app{width:100%;max-width:560px;height:100dvh;display:flex;flex-direction:column;background:#fffdf8}
-header{padding:16px 20px;background:#3b2a1e;color:#fff}header h1{margin:0;font-size:19px}header p{margin:2px 0 0;font-size:13px;color:#d8c7b6}
-#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:82%;padding:10px 13px;border-radius:14px;line-height:1.4;font-size:15px;white-space:pre-wrap}
-.user{align-self:flex-end;background:#3b2a1e;color:#fff;border-bottom-right-radius:4px}
-.bot{align-self:flex-start;background:#efe7db;color:#241f1b;border-bottom-left-radius:4px}
-.chips{padding:0 16px 8px;display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#efe7db;border:1px solid #d8c7b6;border-radius:16px;padding:6px 11px;font-size:12.5px;cursor:pointer;color:#3b2a1e}
-.chip:hover{background:#e2d5c4}
-form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #e6ddd0}
-input{flex:1;padding:11px 14px;border:1px solid #d8c7b6;border-radius:22px;font-size:15px;background:#fff;color:#241f1b}
-button.send{background:#3b2a1e;color:#fff;border:0;border-radius:22px;padding:0 18px;cursor:pointer;font-size:15px}
-.foot{text-align:center;font-size:11px;color:#a08c78;padding:6px}
-.typing{display:inline-flex;gap:4px;align-items:center}
-.typing span{width:7px;height:7px;border-radius:50%;background:#a58c74;animation:bd 1.2s infinite ease-in-out}
+PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>{{NAME}} — Assistant</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--primary:{{PRIMARY}};--accent:{{ACCENT}};--ink:#2c2119;--cream:#faf5ee;--card:#ffffff;--muted:#9a897a;--line:#ece2d6}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);
+ background:radial-gradient(130% 90% at 50% 0%,#fff 0%,var(--cream) 62%);display:flex;justify-content:center}
+.app{width:100%;max-width:540px;height:100dvh;display:flex;flex-direction:column;background:var(--card);
+ box-shadow:0 0 60px rgba(59,42,30,.10)}
+header{position:relative;padding:16px 20px;color:#fff;display:flex;align-items:center;gap:13px;
+ background:linear-gradient(135deg,var(--primary),#5a4234)}
+.brand-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;flex:none;
+ background:rgba(255,255,255,.16);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.brand h1{margin:0;font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;letter-spacing:.2px}
+.brand .tag{margin:2px 0 0;font-size:12.5px;color:rgba(255,255,255,.80)}
+.status{display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(255,255,255,.72);margin-top:4px}
+.dot{width:7px;height:7px;border-radius:50%;background:#57d38b;animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(87,211,139,.5)}70%{box-shadow:0 0 0 6px rgba(87,211,139,0)}100%{box-shadow:0 0 0 0 rgba(87,211,139,0)}}
+#log{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:12px}
+#log::-webkit-scrollbar{width:8px}#log::-webkit-scrollbar-thumb{background:#e0d4c4;border-radius:8px}
+.row{display:flex;gap:9px;align-items:flex-end;animation:rise .28s ease both}
+.row.user{flex-direction:row-reverse}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:15px;
+ background:var(--cream);border:1px solid var(--line)}
+.msg{max-width:78%;padding:11px 14px;border-radius:16px;line-height:1.45;font-size:14.5px;white-space:pre-wrap;
+ box-shadow:0 1px 2px rgba(59,42,30,.06)}
+.msg.bot{background:var(--cream);border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:5px}
+.msg.user{background:linear-gradient(135deg,var(--primary),#4a3527);color:#fff;border-bottom-right-radius:5px}
+.chips{padding:2px 16px 10px;display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:18px;padding:7px 13px;font-size:12.5px;
+ cursor:pointer;color:var(--primary);transition:.15s}
+.chip:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+form{display:flex;gap:9px;padding:12px 14px;border-top:1px solid var(--line);background:var(--card)}
+input{flex:1;padding:12px 16px;border:1px solid var(--line);border-radius:24px;font-size:15px;background:#fbf7f1;color:var(--ink);outline:none;transition:.15s}
+input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+button.send{flex:none;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;
+ background:linear-gradient(135deg,var(--primary),#5a4234);color:#fff;transition:.15s}
+button.send:hover{filter:brightness(1.12)}
+button.send:disabled{opacity:.45;cursor:default}
+button.send svg{width:19px;height:19px}
+.foot{text-align:center;font-size:10.5px;color:var(--muted);padding:7px}
+.foot b{color:#8a7867;font-weight:600}
+.typing{display:inline-flex;gap:4px;align-items:center;padding:2px 0}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:.5;animation:bd 1.2s infinite ease-in-out}
 .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
-@keyframes bd{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
-button.send:disabled{opacity:.5;cursor:default}
-</style></head><body><div class="app">
-<header><h1>{{NAME}}</h1><p>{{TAG}} · ask me anything</p></header>
-<div id="log"><div class="msg bot">Hi! I'm the {{NAME}} assistant. Ask about hours, services, or orders.</div></div>
+@keyframes bd{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+</style></head>
+<body><div class="app">
+<header>
+ <div class="brand-av">{{EMOJI}}</div>
+ <div class="brand"><h1>{{NAME}}</h1><div class="tag">{{TAG}}</div>
+  <div class="status"><span class="dot"></span> Online · replies instantly</div></div>
+</header>
+<div id="log"><div class="row bot"><div class="av">{{EMOJI}}</div>
+ <div class="msg bot">Hi! I'm the {{NAME}} assistant. Ask me about hours, services, or orders.</div></div></div>
 <div class="chips">{{CHIPS}}</div>
-<form onsubmit="send();return false;"><input id="in" placeholder="Type your question…" autocomplete="off"><button class="send" id="btn">Send</button></form>
-<div class="foot">AI assistant · answers from this business's info only</div>
+<form onsubmit="send();return false;">
+ <input id="in" placeholder="Type your question…" autocomplete="off">
+ <button class="send" id="btn" aria-label="Send">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+ </button>
+</form>
+<div class="foot">AI assistant · answers only from this business's info · <b>GritAI</b></div>
 </div><script>
+const AV="{{EMOJI}}";
 const log=document.getElementById('log'),inp=document.getElementById('in'),btn=document.getElementById('btn');let hist=[],busy=false;
-function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+function add(t,who){const row=document.createElement('div');row.className='row '+who;
+ if(who==='bot'){const a=document.createElement('div');a.className='av';a.textContent=AV;row.appendChild(a);}
+ const d=document.createElement('div');d.className='msg '+who;d.textContent=t;row.appendChild(d);
+ log.appendChild(row);log.scrollTop=log.scrollHeight;return d;}
 function ask(q){if(busy)return;inp.value=q;send();}
 function setBusy(v){busy=v;btn.disabled=v;inp.disabled=v;}
 async function send(){const q=inp.value.trim();if(!q||busy)return false;inp.value='';setBusy(true);

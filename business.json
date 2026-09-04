@@ -1,6 +1,8 @@
 {
   "name": "Brew & Bloom Coffee",
   "tagline": "Neighborhood coffee + fresh flowers, Lawton OK",
+  "emoji": "☕",
+  "theme": { "primary": "#3b2a1e", "accent": "#c56b86" },
   "about": "Brew & Bloom is a family-owned coffee shop and flower bar. We roast small-batch coffee and arrange fresh bouquets daily. Dog-friendly patio.",
   "hours": {
     "Mon-Fri": "6:30 AM - 7:00 PM",
