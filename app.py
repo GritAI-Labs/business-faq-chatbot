@@ -29,6 +29,7 @@ def system_prompt():
     return (
         f"You are the customer-support assistant for {b['name']} ({b.get('tagline','')}).\n"
         f"Persona: {b.get('persona','Friendly and concise.')}\n\n"
+        "Reply in plain, friendly text — no markdown, asterisks, bullet symbols, or headers. "
         "Answer customer questions using ONLY the business information below. "
         "If something isn't covered, say you're not sure and offer the phone number "
         f"({b.get('phone','')}) — do NOT make up facts, prices, or policies.\n\n"
@@ -89,7 +90,11 @@ def api_chat():
             for chunk in chat_stream(msgs):
                 yield "data: " + json.dumps({"t": chunk}) + "\n\n"
         except Exception as e:
-            yield "data: " + json.dumps({"t": f"(assistant unavailable: {str(e)[:120]})"}) + "\n\n"
+            import sys; print("chat error:", repr(e), file=sys.stderr, flush=True)
+            phone = BIZ.get("phone", "")
+            msg = ("Sorry — I'm having trouble answering right now. Please try again in a moment"
+                   + (f", or call us at {phone}." if phone else "."))
+            yield "data: " + json.dumps({"t": msg}) + "\n\n"
         yield "data: [DONE]\n\n"
     return Response(gen(), mimetype="text/event-stream",
                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
