@@ -1,0 +1,29 @@
+{
+  "name": "Brew & Bloom Coffee",
+  "tagline": "Neighborhood coffee + fresh flowers, Lawton OK",
+  "about": "Brew & Bloom is a family-owned coffee shop and flower bar. We roast small-batch coffee and arrange fresh bouquets daily. Dog-friendly patio.",
+  "hours": {
+    "Mon-Fri": "6:30 AM - 7:00 PM",
+    "Sat": "7:00 AM - 8:00 PM",
+    "Sun": "8:00 AM - 4:00 PM"
+  },
+  "location": "412 C Avenue, Lawton, OK 73501",
+  "phone": "(580) 555-0142",
+  "services": [
+    "Espresso bar (lattes, cold brew, seasonal drinks)",
+    "Small-batch whole-bean coffee (retail + subscription)",
+    "Fresh-cut bouquets & custom flower arrangements",
+    "Event flowers (weddings, funerals, corporate)",
+    "Free WiFi + workspace seating"
+  ],
+  "faq": [
+    {"q": "Do you take custom flower orders?", "a": "Yes — custom bouquets and event arrangements. Order in-store or by phone at least 48 hours ahead for events."},
+    {"q": "Do you have oat / non-dairy milk?", "a": "Yes: oat, almond, and soy at no extra charge."},
+    {"q": "Is there parking?", "a": "Free street parking on C Avenue plus a small lot behind the building."},
+    {"q": "Do you offer coffee subscriptions?", "a": "Yes — pick a roast and a cadence (weekly/biweekly/monthly), ground or whole bean, delivered or in-store pickup."},
+    {"q": "Are you dog friendly?", "a": "Dogs are welcome on the patio. Water bowls provided."},
+    {"q": "Do you cater or do wholesale?", "a": "We do event flowers and bulk coffee for local offices. Call us to set it up."}
+  ],
+  "policies": "We accept cash and all major cards. Flower orders are non-refundable once arranged. Coffee returns accepted within 14 days if unopened.",
+  "persona": "Warm, concise, and helpful — like a friendly barista. Keep answers short."
+}
