@@ -17,6 +17,8 @@ things up**: if the answer isn't in the data, it says so and offers the phone nu
 
 > Project **#1** of my *"30 AI Projects in 15 Days"* build-in-public challenge.
 
+**▶ Live demo: https://chatbot.gritai.solutions**
+
 ![demo](demo.png)
 
 ## Why it's useful
